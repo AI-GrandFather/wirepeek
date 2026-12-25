@@ -1,5 +1,10 @@
 # wirepeek
 
+[![CI](https://github.com/AI-GrandFather/wirepeek/actions/workflows/ci.yml/badge.svg)](https://github.com/AI-GrandFather/wirepeek/actions/workflows/ci.yml)
+[![Node](https://img.shields.io/badge/node-%3E%3D20.0.0-brightgreen)](https://nodejs.org/)
+[![Dependencies](https://img.shields.io/badge/dependencies-0-blue)](./package.json)
+[![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](./LICENSE)
+
 Zero-config local HTTP/WebSocket traffic inspector, replay proxy, and automatic **OpenAPI 3.1 + TypeScript** generator.
 
 Zero external npm dependencies. Node.js 20+ built-ins only. Works 100% offline.
