@@ -49,6 +49,9 @@ Point your client, app, or `curl` at `http://127.0.0.1:8080` and open the live i
 # 1. Reverse proxy with live UI and JSONL trace recording
 wirepeek proxy --target http://localhost:3000 --port 8080 --ui 3870 --record trace.jsonl
 
+# Recorded traces have passwords, tokens and cookies masked. To keep them (do not share the file):
+wirepeek proxy --target http://localhost:3000 --record trace.jsonl --record-secrets
+
 # 2. Explicit HTTP proxy mode (routes absolute URLs)
 wirepeek proxy --port 8080
 
