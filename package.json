@@ -1,6 +1,6 @@
 {
   "name": "wirepeek",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Zero-config local HTTP/WebSocket traffic inspector, replay proxy, and automatic OpenAPI 3.1 + TypeScript type generator.",
   "type": "module",
   "bin": {
@@ -43,5 +43,12 @@
   "homepage": "https://github.com/AI-GrandFather/wirepeek#readme",
   "bugs": {
     "url": "https://github.com/AI-GrandFather/wirepeek/issues"
-  }
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ]
 }

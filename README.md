@@ -9,6 +9,16 @@ Zero-config local HTTP/WebSocket traffic inspector, replay proxy, and automatic 
 
 Zero external npm dependencies. Node.js 20+ built-ins only. Works 100% offline.
 
+![Terminal demo of wirepeek](docs/demo.svg)
+
+Run it without cloning or installing (Node.js 20 or newer):
+
+```bash
+npx github:AI-GrandFather/wirepeek types trace.jsonl
+```
+
+[What changed in the latest version](CHANGELOG.md)
+
 ## Why wirepeek
 
 When you debug or reverse-engineer an API, you usually stitch together three tools: a proxy to inspect traffic, a script to scrub tokens before sharing a HAR, and manual typing to write an OpenAPI spec or TypeScript interfaces. `wirepeek` puts all of it in one lightweight CLI:

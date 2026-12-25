@@ -267,7 +267,7 @@ export function toHar(exchanges, opts = {}) {
       version: "1.2",
       creator: {
         name: "wirepeek",
-        version: "1.0.0",
+        version: "1.1.0",
       },
       entries,
     },

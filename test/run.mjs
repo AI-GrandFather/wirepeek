@@ -441,6 +441,24 @@ async function run() {
       assert.equal(redactString("Bearer tok_123456789"), "Bearer [REDACTED]");
     });
 
+    await test("6b. Recorded traces mask credentials, keep JSON types, and are owner-only", async () => {
+      const recorded = fs.readFileSync(traceFile, "utf8");
+      for (const secret of ["topsecret", "my_live_bearer_token_999", "sid=abc123", "key_live_xyz"]) {
+        assert.ok(!recorded.includes(secret), `trace file leaked ${secret}`);
+      }
+      if (process.platform !== "win32") {
+        assert.equal(fs.statSync(traceFile).mode & 0o077, 0, "trace file must not be readable by others");
+      }
+      const base = { url: "http://x.test/login", query: {}, response: { headers: {} } };
+      const json = redactExchange({ ...base, request: { headers: {}, json: { token: null, secret: 42, password: "p" } } });
+      assert.deepEqual(json.request.json, { token: null, secret: 0, password: "[REDACTED]" });
+      const form = redactExchange({ ...base, request: {
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        bodyEncoding: "utf8", body: "user=ann&password=hunter2&client_secret=abc",
+      } });
+      assert.equal(form.request.body, "user=ann&password=[REDACTED]&client_secret=[REDACTED]");
+    });
+
     await test("7. Path parameterization collapses numeric, UUID, Mongo ObjectID, and hex hashes", async () => {
       assert.equal(normalizePath("/api/users/42").template, "/api/users/{id}");
       assert.equal(normalizePath("/api/users/550e8400-e29b-41d4-a716-446655440000").template, "/api/users/{id}");

@@ -13,6 +13,7 @@ import fs from "node:fs";
 import { EventEmitter } from "node:events";
 import { performance } from "node:perf_hooks";
 import { normalizePath } from "./schema-infer.mjs";
+import { redactExchange } from "./redactor.mjs";
 
 const WS_OPCODES = {
   0x0: "continuation",
@@ -262,6 +263,7 @@ export class WirepeekProxy extends EventEmitter {
    *   port?: number,
    *   host?: string,
    *   recordPath?: string | null,
+   *   recordSecrets?: boolean, // keep credentials in the recorded trace (default: false)
    *   maxExchanges?: number,
    * }} [opts]
    */
@@ -271,6 +273,7 @@ export class WirepeekProxy extends EventEmitter {
     this.port = opts.port ?? 8080;
     this.host = opts.host ?? "127.0.0.1";
     this.recordPath = opts.recordPath || null;
+    this.recordSecrets = opts.recordSecrets === true;
     this.maxExchanges = opts.maxExchanges ?? 2000;
     this.exchanges = [];
     this.seq = 0;
@@ -294,7 +297,9 @@ export class WirepeekProxy extends EventEmitter {
       this.exchanges.shift();
     }
     if (this.recordPath) {
-      fs.appendFileSync(this.recordPath, JSON.stringify(exchange) + "\n", "utf8");
+      const saved = this.recordSecrets ? exchange : redactExchange(exchange);
+      // Owner-only: traces can still hold private payloads after redaction.
+      fs.appendFileSync(this.recordPath, JSON.stringify(saved) + "\n", { encoding: "utf8", mode: 0o600 });
     }
     this.emit("exchange", exchange);
   }

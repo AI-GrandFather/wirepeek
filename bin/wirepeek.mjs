@@ -11,12 +11,12 @@ import { generateOpenApi, generateTypeScriptTypes, toYaml } from "../src/schema-
 import { toHar } from "../src/exporters.mjs";
 import { diffExchanges, formatDiffText } from "../src/diff.mjs";
 
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
 
 const HELP = `wirepeek v${VERSION} — Zero-config local HTTP/WebSocket proxy & OpenAPI 3.1 generator
 
 Usage:
-  wirepeek proxy [--target <url>] [--port 8080] [--ui 3870] [--no-ui] [--record <trace.jsonl>]
+  wirepeek proxy [--target <url>] [--port 8080] [--ui 3870] [--no-ui] [--record <trace.jsonl> [--record-secrets]]
   wirepeek openapi <trace.jsonl> [--format json|yaml] [--title <name>] [--out <file>]
   wirepeek types <trace.jsonl> [--out <file>]
   wirepeek har <trace.jsonl> [--redact] [--out <file>]
@@ -82,7 +82,7 @@ async function main() {
     const target = typeof flags.target === "string" ? flags.target : null;
     const recordPath = typeof flags.record === "string" ? flags.record : null;
 
-    const proxy = new WirepeekProxy({ target, port, recordPath });
+    const proxy = new WirepeekProxy({ target, port, recordPath, recordSecrets: Boolean(flags["record-secrets"]) });
     const proxyAddr = await proxy.listen();
 
     let ui = null;
@@ -94,7 +94,10 @@ async function main() {
     console.log(
       `wirepeek proxy: http://${proxyAddr.host}:${proxyAddr.port} -> ${target || "(explicit HTTP proxy mode)"}`
     );
-    if (recordPath) console.log(`recording to:   ${recordPath}`);
+    if (recordPath) {
+      const note = flags["record-secrets"] ? "credentials kept, do not share this file" : "credentials masked";
+      console.log(`recording to:   ${recordPath} (${note})`);
+    }
 
     proxy.on("exchange", (ex) => {
       const tag = ex.kind === "websocket" ? "WS" : ex.method;

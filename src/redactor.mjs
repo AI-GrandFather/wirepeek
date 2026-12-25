@@ -213,12 +213,52 @@ export function redactObject(value, opts = {}) {
   for (const [k, v] of Object.entries(value)) {
     const normKey = k.toLowerCase().replace(/-/g, "_");
     if (sensitiveKeys.has(normKey)) {
-      out[k] = "[REDACTED]";
+      out[k] = maskValue(v);
     } else {
       out[k] = redactObject(v, opts);
     }
   }
   return out;
+}
+
+/**
+ * Mask every leaf of a sensitive value while keeping its JSON type, so schemas and types
+ * inferred from a redacted trace still match the real API.
+ */
+function maskValue(v) {
+  if (typeof v === "string") return "[REDACTED]";
+  if (typeof v === "number") return 0;
+  if (Array.isArray(v)) return v.map(maskValue);
+  if (v && typeof v === "object") {
+    return Object.fromEntries(Object.entries(v).map(([k, inner]) => [k, maskValue(inner)]));
+  }
+  return v;
+}
+
+/** Redact `a=1&password=x` style bodies, which carry no JSON keys to match on. */
+function redactFormBody(body, opts) {
+  const sensitive = new Set([
+    ...DEFAULT_SENSITIVE_KEYS,
+    ...DEFAULT_SENSITIVE_QUERY_PARAMS,
+    ...(opts.sensitiveKeys || []).map((k) => k.toLowerCase()),
+  ]);
+  return body
+    .split("&")
+    .map((pair) => {
+      const eq = pair.indexOf("=");
+      if (eq === -1) return pair;
+      let key = pair.slice(0, eq);
+      try { key = decodeURIComponent(key.replace(/\+/g, " ")); } catch { /* keep the raw key */ }
+      return sensitive.has(key.toLowerCase().replace(/-/g, "_"))
+        ? `${pair.slice(0, eq)}=[REDACTED]`
+        : redactString(pair, opts);
+    })
+    .join("&");
+}
+
+function contentTypeOf(headers = {}) {
+  const entry = Object.entries(headers).find(([k]) => k.toLowerCase() === "content-type");
+  return String(entry?.[1] ?? "").toLowerCase();
 }
 
 /**
@@ -255,7 +295,9 @@ export function redactExchange(exchange, opts = {}) {
         clone[side].body = JSON.stringify(clone[side].json);
       }
     } else if (clone[side].bodyEncoding === "utf8" && typeof clone[side].body === "string") {
-      clone[side].body = redactString(clone[side].body, opts);
+      clone[side].body = contentTypeOf(clone[side].headers).includes("x-www-form-urlencoded")
+        ? redactFormBody(clone[side].body, opts)
+        : redactString(clone[side].body, opts);
     }
   }
 
